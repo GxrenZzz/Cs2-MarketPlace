@@ -14,7 +14,6 @@ config = context.config
 database_url = config.attributes.get(
     "database_url",settings.DATABASE_URL
 )
-
 config.set_main_option("sqlalchemy.url",database_url.replace("%","%%"))
 
 # Interpret the config file for Python logging.
