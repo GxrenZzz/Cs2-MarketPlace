@@ -8,7 +8,6 @@ def test_create_skin_invalid_float():
         "name": "Dragon Lore",
         "weapon": "AWP",
         "rarity": "Covert",
-        "wear": "Factory New",
         "min_float": -0.1,
         "max_float": 0.5,
         "price": 1000.0
@@ -31,7 +30,6 @@ skin_payload = {
     "name": "Redline",
     "weapon": "AK-47",
     "rarity": "Classified",
-    "wear": "Field-Tested",
     "min_float": 0.1,
     "max_float": 0.3,
     "price": 25.5
@@ -81,7 +79,6 @@ def test_update_skin(client):
         "name": "Redline Updated",
         "weapon": "AK-47",
         "rarity": "Classified",
-        "wear": "Factory New",
         "min_float": 0.01,
         "max_float": 0.07,
         "price": 100.0
@@ -110,7 +107,7 @@ def test_delete_skin(client):
     assert get_response.json() == {
     "message": "Skin Not Found",
     "code": 404,
-    "details": "Skin not present in the exisiting Repository"
+    "details": "The requested skin does not exist."
 }
 
 
@@ -123,7 +120,7 @@ def test_get_nonexistent_skin(client):
     assert response.json() == {
     "message": "Skin Not Found",
     "code": 404,
-    "details": "Skin not present in the exisiting Repository"
+    "details": "The requested skin does not exist."
 }
 
 
@@ -134,7 +131,7 @@ def test_update_nonexistent_skin(client):
     assert response.json() == {
     "message": "Skin Not Found",
     "code": 404,
-    "details": "Skin not present in the exisiting Repository"
+    "details": "The requested skin does not exist."
 }
 
 
@@ -145,7 +142,7 @@ def test_delete_nonexistent_skin(client):
     assert response.json() == {
     "message": "Skin Not Found",
     "code": 404,
-    "details": "Skin not present in the exisiting Repository"
+    "details": "The requested skin does not exist."
 }
 def test_repository_isolation(client):
     response = client.get("/skins")

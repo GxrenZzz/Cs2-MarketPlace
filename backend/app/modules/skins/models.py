@@ -1,6 +1,13 @@
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, Integer, Numeric, String , CheckConstraint , UniqueConstraint
+from sqlalchemy import (
+  CheckConstraint,
+  ForeignKey,
+  Integer,
+  Numeric,
+  String,
+  UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -29,7 +36,10 @@ class Skin(Base):
 
   price:Mapped[Decimal] = mapped_column(Numeric(precision=10,scale=2),nullable=False)
 
-  listings:Mapped[list["Listing"]] = relationship(back_populates="skin")
+  listings:Mapped[list["Listing"]] = relationship(
+  back_populates="skin" ,
+  passive_deletes="all"
+  )
 
   weapon: Mapped[str] = mapped_column(String(50), nullable=False)
 

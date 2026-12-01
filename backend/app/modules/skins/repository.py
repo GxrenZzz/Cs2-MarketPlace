@@ -1,5 +1,9 @@
 from .schemas import SkinCreate, SkinUpdate
-
+from .models import Skin
+from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from app.core.errors import DuplicateSkinError , SkinInUseError
 
 class InMemorySkinRepository:
 
@@ -55,3 +59,112 @@ class InMemorySkinRepository:
     self.skins.remove(skin)
 
     return skin
+
+
+class SqlAlchemySkinRepository:
+
+    def __init__(self, session: Session):
+        self.session = session
+
+    def _to_dict(self, skin: Skin) -> dict:
+        return {
+            "id": skin.id,
+            "name": skin.name,
+            "price": skin.price,
+            "weapon": skin.weapon,
+            "rarity": skin.rarity,
+            "min_float": skin.min_float,
+            "max_float": skin.max_float,
+        }
+
+    def get_skin_by_id(self, skin_id: int):
+      skin = self.session.get(Skin,skin_id)
+
+      if  skin is None:
+         return None
+
+      return self._to_dict(skin)
+
+    def get_all(self) -> list[dict]:
+      stmt = select(Skin).order_by(Skin.id)
+
+      result = self.session.scalars(stmt).all()
+
+      dict_stmt = [self._to_dict(i) for i in result]
+
+      return dict_stmt
+
+    def create_skin(self,skin:SkinCreate) -> dict:
+      data = skin.model_dump(mode="json")
+
+      db_skin = Skin(**data)
+
+      try:
+        self.session.add(db_skin)
+
+        self.session.commit()
+
+      except IntegrityError as exc:
+        self.session.rollback()
+
+        if exc.orig.diag.constraint_name == "uq_skin_name_weapon":
+          raise DuplicateSkinError() from exc
+
+        raise
+
+      self.session.refresh(db_skin) 
+
+      return self._to_dict(db_skin)
+      
+    def update_skin(self,skin_id:int,skin:SkinUpdate) -> dict | None:
+
+      db_skin = self.session.get(Skin,skin_id)
+
+      if db_skin is None:
+        return None
+
+      data = skin.model_dump(mode="json")
+
+      for key,value in data.items():
+        setattr(db_skin,key,value)
+
+      try:
+        self.session.commit()
+      except IntegrityError as exc:
+
+        self.session.rollback()
+
+        if exc.orig.diag.constraint_name == "uq_skin_name_weapon":
+          raise DuplicateSkinError() from exc
+
+        raise
+
+      self.session.refresh(db_skin)
+
+      return self._to_dict(db_skin)
+
+    
+    def delete_skin(self,skin_id:int) -> dict | None:
+
+      db_skin = self.session.get(Skin,skin_id)
+
+      if db_skin is None:
+        return None
+
+      dict_repr = self._to_dict(db_skin)
+
+      try:
+
+        self.session.delete(db_skin)
+
+        self.session.commit()
+
+      except IntegrityError as exc:
+        self.session.rollback()
+
+        if exc.orig.sqlstate == "23503":
+          raise SkinInUseError() from exc
+
+        raise
+
+      return dict_repr

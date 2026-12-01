@@ -1,10 +1,11 @@
-from pathlib import Path
 import json
-from decimal import Decimal 
+from decimal import Decimal
+from pathlib import Path
 
 from sqlalchemy.dialects.postgresql import insert
-from app.modules.skins.models import Skin
+
 from app.database import SessionLocal
+from app.modules.skins.models import Skin
 
 base_dir = Path(__file__).resolve().parent.parent
 

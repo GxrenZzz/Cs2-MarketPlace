@@ -3,28 +3,118 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.modules.skins.dependencies import get_skin_service
-from app.modules.skins.repository import InMemorySkinRepository
-from app.modules.skins.service import SkinService
+from sqlalchemy.engine import make_url , Engine
+from app.core.config import settings
+from pathlib import Path
+from sqlalchemy import create_engine , text
+from alembic import command
+from alembic.config import Config
+from sqlalchemy.orm import Session
+from app.database import get_db
 
 
-@pytest.fixture
-def client():
-    # Create a fresh repository for each test
-    repository = InMemorySkinRepository()
-    service = SkinService(repository)
-    
+@pytest.fixture(scope="session")
+def test_database_url():
+    url = settings.TEST_DATABASE_URL
 
-    # Override the production dependency
-    def override_get_skin_service():
-        return service
+    if not url:
+        raise RuntimeError("TEST_DATABASE_URL is not configured.")
 
-    app.dependency_overrides[get_skin_service] = (
-        override_get_skin_service
+    parsed_url = make_url(url)
+
+    if parsed_url.database != "cs2_test":
+        raise RuntimeError("Tests must exclusively use the cs2_test database.")
+
+    return url
+
+@pytest.fixture(scope="session")
+def test_engine(test_database_url):
+    # creating engine 
+    engine = create_engine(test_database_url)
+
+    try:
+        with engine.connect() as connection:
+            database_name = connection.execute(
+                text("Select current_database()")
+            ).scalar_one()
+
+            if database_name != "cs2_test":
+                raise RuntimeError("Unsafe test database connection")
+
+        backend_dir = Path(__file__).resolve().parents[1]
+
+        alembic_config = Config(str(backend_dir/"alembic.ini"))
+
+        alembic_config.set_main_option(
+            "script_location",
+            str(backend_dir/"alembic")
+        )
+
+        alembic_config.attributes["database_url"] = test_database_url
+
+        command.upgrade(alembic_config,"head")
+
+        yield engine
+    finally:
+        engine.dispose()
+
+
+def _truncate_tables(engine:Engine) -> None:
+    with engine.begin() as connection:
+        database_name = connection.execute(
+            text("Select current_database()")
+        ).scalar_one()
+
+        if database_name != "cs2_test":
+            raise RuntimeError("Unsafe test database connection")
+
+        connection.execute(
+            text("TRUNCATE TABLE listings, skins RESTART IDENTITY")
+        )
+
+@pytest.fixture(scope="function")
+def clean_database(test_engine):
+
+    _truncate_tables(test_engine)
+
+    try:
+        yield
+    finally:
+        _truncate_tables(test_engine)
+
+@pytest.fixture(scope="function")
+def db_session(test_engine,clean_database):
+
+    session = Session(
+        bind=test_engine,
+        autoflush=False,
+        autocommit=False
     )
+    try:
+        yield session
+    finally:
+        session.close()
+
+@pytest.fixture(scope="function")
+def client(test_engine,clean_database):
+
+    def override_get_db():
+        session = Session(
+        bind=test_engine,
+        autoflush=False,
+        autocommit=False
+    )
+
+        try:
+            yield session
+
+        finally:
+            session.close()
+
+    app.dependency_overrides[get_db] = override_get_db
 
     try:
         with TestClient(app) as test_client:
             yield test_client
     finally:
-        app.dependency_overrides.clear()
+        app.dependency_overrides.pop(get_db,None)

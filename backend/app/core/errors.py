@@ -1,24 +1,39 @@
 class AppException(Exception):
-  def __init__(self,message : str ,code : int ,details : str | None = None ):
-    self.message = message  
-    self.code = code 
-    self.details = details 
-    super().__init__(message)
+    def __init__(
+        self,
+        message: str,
+        code: int,
+        details: str | None = None,
+    ):
+        self.message = message
+        self.code = code
+        self.details = details
+
+        super().__init__(message)
 
 
 class SkinNotFoundError(AppException):
-  def __init__(self):
-    super().__init__(
-      message="Skin Not Found",
-      code=404,
-      details="Skin not present in the exisiting Repository"
-      )
+    def __init__(self):
+        super().__init__(
+            message="Skin Not Found",
+            code=404,
+            details="The requested skin does not exist.",
+        )
+
 
 class DuplicateSkinError(AppException):
-  def __init__(self):
-    super().__init__(
-      message="Duplicate Skin",
-      code=409,
-      details="Skin Already Exist"
-    )
+    def __init__(self):
+        super().__init__(
+            message="Duplicate Skin",
+            code=409,
+            details="A skin with the same name and weapon already exists.",
+        )
 
+
+class SkinInUseError(AppException):
+    def __init__(self):
+        super().__init__(
+            message="Skin In Use",
+            code=409,
+            details="Cannot delete a skin with associated listings.",
+        )
