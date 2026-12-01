@@ -2,7 +2,6 @@
 
 A backend application for a Counter-Strike 2 (CS2) skin marketplace where buyers and sellers can interact to buy and sell in-game skins.
 
-The long-term goal is to provide the backend infrastructure for marketplace operations, including skin management and, eventually, buyer and seller interactions.
 
 ## Current Implementation
 
