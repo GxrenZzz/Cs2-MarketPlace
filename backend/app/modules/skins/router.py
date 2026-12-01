@@ -1,18 +1,36 @@
 # first endpoint 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, status , Query
 
 from .dependencies import get_skin_service
-from .schemas import SkinCreate, SkinRead, SkinUpdate
+from .schemas import SkinCreate, SkinRead, SkinUpdate , Rarity ,PaginatedSkinRead
 from .service import SkinService
 
 router = APIRouter() 
 
 
-@router.get("/skins" ,response_model=list[SkinRead])
+@router.get("/skins" ,response_model=PaginatedSkinRead)
 def get_all_skins(
-    service : SkinService = Depends(get_skin_service)
+    service : SkinService = Depends(get_skin_service),
+    weapon: str | None = Query(default=None, max_length=50),
+    rarity: Rarity | None = Query(default=None),
+    collection: str | None = Query(default=None,max_length=100),
+    limit: int = Query(default=20,ge=1,le=100),
+    offset:int = Query(default=0, ge=0)
     ):
-    return service.get_all_skins() 
+    
+    items,total = service.get_all_skins(weapon=weapon
+    ,rarity= rarity.value if rarity is not None else None,
+    collection =collection,
+    limit=limit,
+    offset=offset) 
+
+    return {
+        "items":items,
+        "total":total,
+        "limit":limit,
+        "offset":offset
+    }
+
 
 @router.get("/skins/{skin_id}",response_model=SkinRead)
 def get_skin(

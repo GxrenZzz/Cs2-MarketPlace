@@ -49,6 +49,8 @@ class Skin(Base):
 
   max_float: Mapped[Decimal] = mapped_column(Numeric(4, 3), nullable=False)
 
+  collection:Mapped[str | None ] = mapped_column(String(100),nullable=True)
+
 
 
 

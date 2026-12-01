@@ -1,7 +1,7 @@
 from .schemas import SkinCreate, SkinUpdate
 from .models import Skin
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select , func 
 from sqlalchemy.exc import IntegrityError
 from app.core.errors import DuplicateSkinError , SkinInUseError
 
@@ -75,6 +75,7 @@ class SqlAlchemySkinRepository:
             "rarity": skin.rarity,
             "min_float": skin.min_float,
             "max_float": skin.max_float,
+            "collection": skin.collection
         }
 
     def get_skin_by_id(self, skin_id: int):
@@ -85,14 +86,39 @@ class SqlAlchemySkinRepository:
 
       return self._to_dict(skin)
 
-    def get_all(self) -> list[dict]:
-      stmt = select(Skin).order_by(Skin.id)
+    def get_all(
+        self,
+        weapon: str | None = None,
+        rarity: str | None = None,
+        collection: str | None = None,
+        limit: int = 20,
+        offset: int = 0
+    ) -> tuple[list[dict], int]:
 
-      result = self.session.scalars(stmt).all()
+      filters_list = [] 
 
-      dict_stmt = [self._to_dict(i) for i in result]
+      if weapon is not None:
+        filters_list.append(Skin.weapon == weapon)
 
-      return dict_stmt
+      if rarity is not None:
+        filters_list.append(Skin.rarity == rarity)
+
+      if collection is not None:
+        filters_list.append(Skin.collection == collection)
+
+      count_stmt = select(func.count()).select_from(Skin).where(*filters_list)
+
+      total_count = self.session.execute(count_stmt).scalar_one()
+
+      stmt = select(Skin).where(*filters_list).order_by(Skin.id).limit(limit).offset(offset)
+
+      result = self.session.scalars(stmt).all() 
+
+      dict_instances = [self._to_dict(item) for item in result]
+
+      return(dict_instances,total_count)
+        
+
 
     def create_skin(self,skin:SkinCreate) -> dict:
       data = skin.model_dump(mode="json")

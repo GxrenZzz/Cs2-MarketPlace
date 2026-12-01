@@ -37,3 +37,12 @@ class SkinInUseError(AppException):
             code=409,
             details="Cannot delete a skin with associated listings.",
         )
+
+
+class DatabaseUnavailableError(AppException):
+    def __init__(self):
+        super().__init__(
+            message="Database Unavailable",
+            code=503,
+            details="The database is temporarily unavailable.",
+        )

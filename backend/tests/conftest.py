@@ -27,8 +27,42 @@ def test_database_url():
 
     return url
 
+def _ensure_test_database(test_database_url:str) -> None:
+
+    parsed_url = make_url(test_database_url)
+
+    if parsed_url.database != "cs2_test":
+        raise RuntimeError("Unsafe test database connection")
+        
+        
+    maintainance_database_url = parsed_url.set(database="postgres")
+
+    admin_engine = create_engine(
+            maintainance_database_url,isolation_level="AUTOCOMMIT"
+            )
+
+    try:
+        with admin_engine.connect() as connection:
+            exists = connection.execute(
+                text(
+                    "SELECT 1 FROM pg_database "
+                    "WHERE datname = :name"
+                ),
+                {"name": "cs2_test"}
+            ).scalar()
+
+            if exists is None:
+                connection.execute(
+                text("CREATE DATABASE cs2_test")
+                )
+
+    finally:
+        admin_engine.dispose()
+
 @pytest.fixture(scope="session")
 def test_engine(test_database_url):
+
+    _ensure_test_database(test_database_url)
     # creating engine 
     engine = create_engine(test_database_url)
 
@@ -118,3 +152,4 @@ def client(test_engine,clean_database):
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db,None)
+

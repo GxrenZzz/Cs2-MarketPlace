@@ -5,8 +5,16 @@ class SkinService:
   def __init__(self,repository):
     self.repository = repository
 
-  def get_all_skins(self):
-    return self.repository.get_all()
+  def get_all_skins(
+      self,
+      weapon: str | None = None,
+      rarity: str | None = None,
+      collection: str | None = None,
+      limit: int = 20,
+      offset: int = 0
+  ) -> tuple[list[dict], int]:
+
+    return self.repository.get_all(weapon=weapon, rarity=rarity, collection=collection,limit=limit,offset=offset)
 
   def create_skin(self,skin):
     return self.repository.create_skin(skin)

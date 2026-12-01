@@ -59,15 +59,23 @@ def test_get_all_skins(client):
     assert response.json()[0]["name"] == "Redline"
 
 
-def test_get_skin_by_id(client):
-    # Create a skin
-    client.post("/skins", json=skin_payload)
+def test_get_all_skins(client):
+    create_response = client.post("/skins", json=skin_payload)
 
-    response = client.get("/skins/1")
+    assert create_response.status_code == 201
+
+    response = client.get("/skins")
 
     assert response.status_code == 200
-    assert response.json()["id"] == 1
-    assert response.json()["name"] == "Redline"
+
+    data = response.json()
+
+    assert len(data["items"]) == 1
+    assert data["total"] == 1
+    assert data["limit"] == 20
+    assert data["offset"] == 0
+
+    assert data["items"][0]["name"] == skin_payload["name"]
     
 
 
@@ -148,4 +156,27 @@ def test_repository_isolation(client):
     response = client.get("/skins")
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json() == {
+        "items": [],
+        "total": 0,
+        "limit": 20,
+        "offset": 0
+    }
+
+def test_get_skin_by_id(client):
+    create_response = client.post("/skins", json=skin_payload)
+
+    assert create_response.status_code == 201
+
+    skin_id = create_response.json()["id"]
+
+    response = client.get(f"/skins/{skin_id}")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["id"] == skin_id
+    assert data["name"] == skin_payload["name"]
+    assert data["weapon"] == skin_payload["weapon"]
+    assert data["rarity"] == skin_payload["rarity"]
