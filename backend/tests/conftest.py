@@ -153,3 +153,58 @@ def client(test_engine,clean_database):
     finally:
         app.dependency_overrides.pop(get_db,None)
 
+@pytest.fixture
+def populated_catalogue(client):
+    base_payload = {
+        "price": 25.50,
+        "min_float": 0.1,
+        "max_float": 0.3
+    }
+
+    skins = [
+        {
+            "name": "Skin A",
+            "weapon": "AK-47",
+            "rarity": "Covert",
+            "collection": "Alpha"
+        },
+        {
+            "name": "Skin B",
+            "weapon": "AK-47",
+            "rarity": "Classified",
+            "collection": "Bravo"
+        },
+        {
+            "name": "Skin C",
+            "weapon": "AWP",
+            "rarity": "Covert",
+            "collection": "Bravo"
+        },
+        {
+            "name": "Skin D",
+            "weapon": "AWP",
+            "rarity": "Restricted",
+            "collection": "Alpha"
+        },
+        {
+            "name": "Skin E",
+            "weapon": "Glock-18",
+            "rarity": "Classified",
+            "collection": "Alpha"
+        },
+    ]
+
+    create_skins = []
+
+
+    for skin in skins:
+
+        payload = {**base_payload,**skin}
+
+        response = client.post("/skins",json=payload)
+
+        assert response.status_code == 201
+
+        create_skins.append(response.json())
+
+    return create_skins
