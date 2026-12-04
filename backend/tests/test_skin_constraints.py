@@ -1,5 +1,6 @@
 from sqlalchemy import text
 
+
 def test_duplicate_skin_returns_409(client):
     payload = {
         "name": "Redline",

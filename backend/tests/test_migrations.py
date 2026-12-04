@@ -1,9 +1,10 @@
 from pathlib import Path
 
-from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import inspect, text
+
+from alembic import command
 
 
 def test_database_isolation(db_session):

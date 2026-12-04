@@ -1,16 +1,17 @@
 
-import pytest
-from fastapi.testclient import TestClient
-
-from app.main import app
-from sqlalchemy.engine import make_url , Engine
-from app.core.config import settings
 from pathlib import Path
-from sqlalchemy import create_engine , text
-from alembic import command
+
+import pytest
 from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import Session
+
+from alembic import command
+from app.core.config import settings
 from app.database import get_db
+from app.main import app
 
 
 @pytest.fixture(scope="session")
@@ -103,7 +104,7 @@ def _truncate_tables(engine:Engine) -> None:
             raise RuntimeError("Unsafe test database connection")
 
         connection.execute(
-            text("TRUNCATE TABLE listings, skins RESTART IDENTITY")
+            text("TRUNCATE TABLE listings, skins , users RESTART IDENTITY")
         )
 
 @pytest.fixture(scope="function")

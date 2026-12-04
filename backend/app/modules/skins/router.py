@@ -1,14 +1,14 @@
 # first endpoint 
-from fastapi import APIRouter, Depends, status , Query
+from fastapi import APIRouter, Depends, Query, status
 
 from .dependencies import get_skin_service
-from .schemas import SkinCreate, SkinRead, SkinUpdate , Rarity ,PaginatedSkinRead
+from .schemas import PaginatedSkinRead, Rarity, SkinCreate, SkinRead, SkinUpdate
 from .service import SkinService
 
-router = APIRouter() 
+skins_router = APIRouter() 
 
 
-@router.get("/skins" ,response_model=PaginatedSkinRead)
+@skins_router.get("/skins" ,response_model=PaginatedSkinRead)
 def get_all_skins(
     service : SkinService = Depends(get_skin_service),
     weapon: str | None = Query(default=None, max_length=50),
@@ -32,21 +32,21 @@ def get_all_skins(
     }
 
 
-@router.get("/skins/{skin_id}",response_model=SkinRead)
+@skins_router.get("/skins/{skin_id}",response_model=SkinRead)
 def get_skin(
     skin_id:int,
     service : SkinService = Depends(get_skin_service)
 ):
     return service.get_skin(skin_id)
 
-@router.post("/skins",response_model=SkinRead,status_code=status.HTTP_201_CREATED)
+@skins_router.post("/skins",response_model=SkinRead,status_code=status.HTTP_201_CREATED)
 def create_skin(
     skin: SkinCreate,
     service : SkinService = Depends(get_skin_service)
 ):
     return service.create_skin(skin)
 
-@router.put("/skins/{skin_id}",response_model=SkinRead)
+@skins_router.put("/skins/{skin_id}",response_model=SkinRead)
 def update_skin(
     skin_id:int,
     skin:SkinUpdate,
@@ -54,7 +54,7 @@ def update_skin(
 ):
     return service.update_skin(skin_id,skin)
 
-@router.delete("/skins/{skin_id}",status_code=status.HTTP_204_NO_CONTENT)
+@skins_router.delete("/skins/{skin_id}",status_code=status.HTTP_204_NO_CONTENT)
 def delete_skin(
     skin_id:int,
     service : SkinService = Depends(get_skin_service)

@@ -1,5 +1,6 @@
 import pytest
 
+
 def test_pagination_limit(client, populated_catalogue):
     response = client.get(
         "/skins",

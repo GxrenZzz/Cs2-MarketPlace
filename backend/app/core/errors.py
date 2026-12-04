@@ -46,3 +46,12 @@ class DatabaseUnavailableError(AppException):
             code=503,
             details="The database is temporarily unavailable.",
         )
+
+
+class DuplicateEmailError(AppException):
+    def __init__(self):
+        super().__init__(
+            message="Duplicate Email",
+            code=409,
+            details="A user with this email address already exists.",
+        )
