@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.errors import DuplicateEmailError
 from app.modules.users.models import User
 from app.modules.users.repository import SqlAlchemyUserRepository
+from app.core.security import verify_password
 
 
 # ============================================================
@@ -43,7 +44,14 @@ def test_user_is_persisted(client, db_session):
     assert db_user.is_active is True
     assert db_user.created_at is not None
 
-    assert db_user.password_hash == "Dev-only_placeholder"
+    assert db_user.password_hash != payload["password"]
+
+    assert db_user.password_hash.startswith("$argon2id$")
+
+    assert verify_password(
+        payload["password"],
+        db_user.password_hash,
+    ) is True
     assert db_user.password_hash != payload["password"]
 
     # Registers a user through the HTTP endpoint and retrieves
