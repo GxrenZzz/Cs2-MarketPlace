@@ -40,7 +40,6 @@ class UserService:
     if not verify_password(password, user.password_hash):
       raise InvalidCredentialsError()
     
-
     if not user.is_active:
       raise InvalidCredentialsError() 
 
