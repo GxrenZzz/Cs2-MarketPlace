@@ -1,4 +1,5 @@
-from pydantic import EmailStr ,Field, BaseModel , ConfigDict
+from pydantic import EmailStr ,Field, BaseModel , ConfigDict 
+from typing import Literal
 from datetime import datetime
 
 class UserCreate(BaseModel):
@@ -14,3 +15,7 @@ class UserRead(BaseModel):
   is_active : bool
   created_at : datetime
   model_config = ConfigDict(from_attributes=True)
+
+class Token(BaseModel):
+  access_token : str
+  token_type : Literal["bearer"]

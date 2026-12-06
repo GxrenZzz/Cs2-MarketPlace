@@ -55,3 +55,10 @@ class DuplicateEmailError(AppException):
             code=409,
             details="A user with this email address already exists.",
         )
+
+class InvalidCredentialsError(AppException):
+    def __init__(self):
+        super().__init__(
+            message= "Authentication failed"  , 
+            code = 401, 
+            details = "Invalid email or password")
