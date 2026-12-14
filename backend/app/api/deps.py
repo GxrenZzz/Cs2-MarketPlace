@@ -35,7 +35,7 @@ def get_current_user(
 
   user = db.get(User,user_id)
 
-  if user is None and not user.is_active:
+  if user is None or not user.is_active:
     raise credentials_exception
 
   return user
