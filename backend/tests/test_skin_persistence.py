@@ -1,4 +1,4 @@
-def test_unicode_skin_persistence(client):
+def test_unicode_skin_persistence(client,admin_headers):
     payload = {
         "name": "龍王 – Dragon King™",
         "weapon": "AK-47",
@@ -9,7 +9,7 @@ def test_unicode_skin_persistence(client):
         "collection": "コレクション"
     }
 
-    response = client.post("/skins", json=payload)
+    response = client.post("/skins", json=payload,headers=admin_headers)
 
     assert response.status_code == 201
 
@@ -39,7 +39,7 @@ Latin characters	   Dragon King
 This is particularly relevant to an international marketplace where skin names and collection names may contain multilingual characters.
 """
 
-def test_collection_update_persistence(client, populated_catalogue):
+def test_collection_update_persistence(client, populated_catalogue,admin_headers):
     skin = populated_catalogue[0]
     skin_id = skin["id"]
 
@@ -55,7 +55,8 @@ def test_collection_update_persistence(client, populated_catalogue):
 
     response = client.put(
         f"/skins/{skin_id}",
-        json=payload
+        json=payload,
+        headers=admin_headers
     )
 
     assert response.status_code == 200

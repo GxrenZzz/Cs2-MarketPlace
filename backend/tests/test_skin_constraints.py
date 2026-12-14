@@ -1,7 +1,7 @@
 from sqlalchemy import text
 
 
-def test_duplicate_skin_returns_409(client):
+def test_duplicate_skin_returns_409(client,admin_headers):
     payload = {
         "name": "Redline",
         "weapon": "AK-47",
@@ -12,11 +12,11 @@ def test_duplicate_skin_returns_409(client):
         "collection": "Phoenix"
     }
 
-    first_response = client.post("/skins", json=payload)
+    first_response = client.post("/skins", json=payload,headers=admin_headers)
 
     assert first_response.status_code == 201
 
-    second_response = client.post("/skins", json=payload)
+    second_response = client.post("/skins", json=payload,headers=admin_headers)
 
     assert second_response.status_code == 409
 
@@ -29,7 +29,7 @@ def test_duplicate_skin_returns_409(client):
 This tests the behavior associated with your PostgreSQL composite uniqueness constraint:
 """
 
-def test_same_name_different_weapon(client):
+def test_same_name_different_weapon(client,admin_headers):
     payload = {
         "name": "Redline",
         "weapon": "AK-47",
@@ -40,7 +40,7 @@ def test_same_name_different_weapon(client):
         "collection": "Phoenix"
     }
 
-    first_response = client.post("/skins", json=payload)
+    first_response = client.post("/skins", json=payload,headers=admin_headers)
 
     assert first_response.status_code == 201
 
@@ -52,6 +52,7 @@ def test_same_name_different_weapon(client):
     second_response = client.post(
         "/skins",
         json=second_payload
+        ,headers=admin_headers
     )
 
     assert second_response.status_code == 201
@@ -77,7 +78,7 @@ def test_same_name_different_weapon(client):
 
 """Your database enforces composite uniqueness, not individual name uniqueness."""
 
-def test_duplicate_update_returns_409(client, populated_catalogue):
+def test_duplicate_update_returns_409(client, populated_catalogue,admin_headers):
     skin_a = populated_catalogue[0]
     skin_b = populated_catalogue[1]
 
@@ -93,7 +94,8 @@ def test_duplicate_update_returns_409(client, populated_catalogue):
 
     response = client.put(
         f"/skins/{skin_b['id']}",
-        json=payload
+        json=payload,
+        headers = admin_headers
     )
 
     assert response.status_code == 409
@@ -115,7 +117,8 @@ We deliberately attempt to rename Skin B to Skin A while keeping the same weapon
 def test_delete_skin_with_listing_returns_409(
     client,
     populated_catalogue,
-    db_session
+    db_session,
+    admin_headers
 ):
     skin = populated_catalogue[0]
     skin_id = skin["id"]
@@ -135,11 +138,11 @@ def test_delete_skin_with_listing_returns_409(
 
     db_session.commit()
 
-    response = client.delete(f"/skins/{skin_id}")
+    response = client.delete(f"/skins/{skin_id}",headers=admin_headers)
 
     assert response.status_code == 409
 
-    response = client.get(f"/skins/{skin_id}")
+    response = client.get(f"/skins/{skin_id}",headers=admin_headers)
 
     assert response.status_code == 200
     assert response.json() == skin

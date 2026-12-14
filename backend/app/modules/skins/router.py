@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from .dependencies import get_skin_service
 from .schemas import PaginatedSkinRead, Rarity, SkinCreate, SkinRead, SkinUpdate
 from .service import SkinService
+from app.api.deps import require_role
 
 skins_router = APIRouter() 
 
@@ -39,14 +40,15 @@ def get_skin(
 ):
     return service.get_skin(skin_id)
 
-@skins_router.post("/skins",response_model=SkinRead,status_code=status.HTTP_201_CREATED)
+@skins_router.post("/skins",response_model=SkinRead,status_code=status.HTTP_201_CREATED,dependencies=[Depends(require_role("admin"))])
 def create_skin(
     skin: SkinCreate,
     service : SkinService = Depends(get_skin_service)
+    
 ):
     return service.create_skin(skin)
 
-@skins_router.put("/skins/{skin_id}",response_model=SkinRead)
+@skins_router.put("/skins/{skin_id}",response_model=SkinRead,dependencies=[Depends(require_role("admin"))])
 def update_skin(
     skin_id:int,
     skin:SkinUpdate,
@@ -54,7 +56,7 @@ def update_skin(
 ):
     return service.update_skin(skin_id,skin)
 
-@skins_router.delete("/skins/{skin_id}",status_code=status.HTTP_204_NO_CONTENT)
+@skins_router.delete("/skins/{skin_id}",status_code=status.HTTP_204_NO_CONTENT,dependencies=[Depends(require_role("admin"))])
 def delete_skin(
     skin_id:int,
     service : SkinService = Depends(get_skin_service)

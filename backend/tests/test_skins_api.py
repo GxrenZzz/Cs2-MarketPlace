@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 client = TestClient(app)
-def test_create_skin_invalid_float():
+def test_create_skin_invalid_float(admin_headers):
     payload = {
         "name": "Dragon Lore",
         "weapon": "AWP",
@@ -13,7 +13,7 @@ def test_create_skin_invalid_float():
         "price": 1000.0
     }
 
-    response = client.post("/skins", json=payload)
+    response = client.post("/skins", json=payload,headers=admin_headers)
 
     assert response.status_code == 422
 
@@ -36,8 +36,8 @@ skin_payload = {
 }
 
 
-def test_create_skin(client):
-    response = client.post("/skins", json=skin_payload)
+def test_create_skin(client,admin_headers):
+    response = client.post("/skins", json=skin_payload,headers=admin_headers)
 
     assert response.status_code == 201
 
@@ -48,9 +48,9 @@ def test_create_skin(client):
     assert data["weapon"] == "AK-47"
 
 
-def test_get_all_skins(client):
+def test_get_all_skins(client,admin_headers):
     # First create a skin
-    client.post("/skins", json=skin_payload)
+    client.post("/skins", json=skin_payload,headers=admin_headers)
 
     response = client.get("/skins")
 
@@ -59,8 +59,8 @@ def test_get_all_skins(client):
     assert response.json()[0]["name"] == "Redline"
 
 
-def test_get_all_skins(client):
-    create_response = client.post("/skins", json=skin_payload)
+def test_get_all_skins(client,admin_headers):
+    create_response = client.post("/skins", json=skin_payload,headers=admin_headers)
 
     assert create_response.status_code == 201
 
@@ -79,9 +79,9 @@ def test_get_all_skins(client):
     
 
 
-def test_update_skin(client):
+def test_update_skin(client,admin_headers):
     # Create a skin
-    client.post("/skins", json=skin_payload)
+    client.post("/skins", json=skin_payload,headers=admin_headers)
 
     updated_payload = {
         "name": "Redline Updated",
@@ -92,18 +92,18 @@ def test_update_skin(client):
         "price": 100.0
     }
 
-    response = client.put("/skins/1", json=updated_payload)
+    response = client.put("/skins/1", json=updated_payload,headers=admin_headers)
 
     assert response.status_code == 200
     assert response.json()["name"] == "Redline Updated"
     assert response.json()["price"] == 100.0
 
 
-def test_delete_skin(client):
+def test_delete_skin(client,admin_headers):
     # Create a skin
-    client.post("/skins", json=skin_payload)
+    client.post("/skins", json=skin_payload,headers=admin_headers)
 
-    response = client.delete("/skins/1")
+    response = client.delete("/skins/1",headers=admin_headers)
 
     assert response.status_code == 204
     assert response.content == b""
@@ -132,8 +132,8 @@ def test_get_nonexistent_skin(client):
 }
 
 
-def test_update_nonexistent_skin(client):
-    response = client.put("/skins/999", json=skin_payload)
+def test_update_nonexistent_skin(client,admin_headers):
+    response = client.put("/skins/999", json=skin_payload,headers=admin_headers)
 
     assert response.status_code == 404
     assert response.json() == {
@@ -143,8 +143,8 @@ def test_update_nonexistent_skin(client):
 }
 
 
-def test_delete_nonexistent_skin(client):
-    response = client.delete("/skins/999")
+def test_delete_nonexistent_skin(client,admin_headers):
+    response = client.delete("/skins/999",headers=admin_headers)
 
     assert response.status_code == 404
     assert response.json() == {
@@ -163,8 +163,8 @@ def test_repository_isolation(client):
         "offset": 0
     }
 
-def test_get_skin_by_id(client):
-    create_response = client.post("/skins", json=skin_payload)
+def test_get_skin_by_id(client,admin_headers):
+    create_response = client.post("/skins", json=skin_payload,headers=admin_headers)
 
     assert create_response.status_code == 201
 

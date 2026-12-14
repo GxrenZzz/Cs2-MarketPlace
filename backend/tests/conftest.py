@@ -13,6 +13,42 @@ from app.core.config import settings
 from app.database import get_db
 from app.main import app
 
+from uuid import uuid4
+
+from app.core.security import create_access_token, hash_password
+from app.modules.users.models import User
+
+@pytest.fixture
+def make_user(db_session):
+    def create(role="user", is_active=True):
+        user = User(
+            email=f"rbac-{uuid4().hex}@example.com",
+            password_hash=hash_password("TestPassword!123"),
+            role=role,
+            is_active=is_active,
+        )
+
+        db_session.add(user)
+        db_session.commit()
+        db_session.refresh(user)
+
+        return user
+
+    return create
+
+
+def bearer(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def admin_headers(make_user):
+    return bearer(create_access_token(make_user("admin").id))
+
+
+@pytest.fixture
+def user_headers(make_user):
+    return bearer(create_access_token(make_user("user").id))
 
 @pytest.fixture(scope="session")
 def test_database_url():
@@ -155,7 +191,7 @@ def client(test_engine,clean_database):
         app.dependency_overrides.pop(get_db,None)
 
 @pytest.fixture
-def populated_catalogue(client):
+def populated_catalogue(client, admin_headers):
     base_payload = {
         "price": 25.50,
         "min_float": 0.1,
@@ -202,7 +238,7 @@ def populated_catalogue(client):
 
         payload = {**base_payload,**skin}
 
-        response = client.post("/skins",json=payload)
+        response = client.post("/skins",json=payload,headers=admin_headers)
 
         assert response.status_code == 201
 

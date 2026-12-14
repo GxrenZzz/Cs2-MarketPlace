@@ -1,6 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict 
 from typing import Literal
-from pydantic import Field , SecretStr
+from pydantic import Field , SecretStr , EmailStr
 
 class Settings(BaseSettings):
   DATABASE_URL:str
@@ -16,6 +16,14 @@ class Settings(BaseSettings):
   ACCESS_TOKEN_EXPIRE_MINUTES : int = Field(default=30,gt=0)
   
   model_config = SettingsConfigDict(env_file = ".env")
+
+  ADMIN_EMAIL : EmailStr | None = None
+
+  ADMIN_PASSWORD : SecretStr | None = Field(
+    default=None,
+    min_length=8,
+    max_length=128
+  )
 
 
 settings = Settings() 

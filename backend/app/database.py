@@ -5,7 +5,7 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from app.core.config import settings
 from app.core.errors import DatabaseUnavailableError
 
-engine = create_engine(settings.DATABASE_URL,echo=True)
+engine = create_engine(settings.DATABASE_URL,echo=settings.DEBUG,hide_parameters=True)
 
 # factory session configuration
 
