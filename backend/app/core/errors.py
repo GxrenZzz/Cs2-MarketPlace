@@ -56,9 +56,27 @@ class DuplicateEmailError(AppException):
             details="A user with this email address already exists.",
         )
 
+
 class InvalidCredentialsError(AppException):
     def __init__(self):
         super().__init__(
-            message= "Authentication failed"  , 
-            code = 401, 
-            details = "Invalid email or password")
+            message="Authentication failed",
+            code=401,
+            details="Invalid email or password",
+        )
+
+class UserNotFoundError(AppException):
+    def __init__(self):
+        super().__init__(
+            message="User not Found",
+            code=404,
+            details="Requested User doesnt Exist",
+        )
+
+class InvalidFloatValueError(AppException):
+    def __init__(self):
+        super().__init__(
+            message="Invalid Float Range",
+            code=422,
+            details="The float value is outside the permitted range for the selected skin.",
+        )
