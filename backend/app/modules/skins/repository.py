@@ -9,63 +9,53 @@ from .schemas import SkinCreate, SkinUpdate
 
 
 class InMemorySkinRepository:
+    def __init__(self):
+        self.skins = []
 
-  def __init__(self):
-    self.skins = []
+    def get_all(self):
+        return self.skins.copy()  # protecting repository List Structure
 
-  def get_all(self):
-    return self.skins.copy() # protecting repository List Structure 
+    def create_skin(self, skin: SkinCreate):
+        skin_data = skin.model_dump()
 
+        new_id = max((item["id"] for item in self.skins), default=0) + 1
 
-  def create_skin(self,skin : SkinCreate):
-    skin_data = skin.model_dump() 
+        skin_data["id"] = new_id
 
-    new_id = max((item["id"] for item in self.skins),default=0) + 1
+        self.skins.append(skin_data)
 
-    skin_data["id"] = new_id
+        return skin_data
 
-    self.skins.append(skin_data)
+    def get_skin_by_id(self, skin_id):
 
-    return skin_data
+        return next((skin for skin in self.skins if skin["id"] == skin_id), None)
 
-  def get_skin_by_id(self,skin_id):
+    def update_skin(self, skin_id, skin: SkinUpdate):
+        # check whether that skin exist
+        exisiting_skin = next(
+            (skin for skin in self.skins if skin["id"] == skin_id), None
+        )
+        if exisiting_skin is None:
+            return None
 
-    return next ((
-          skin for skin in self.skins if skin["id"] == skin_id
-    ),None )
+        updated_data = skin.model_dump()
 
-  def update_skin(self,skin_id,skin:SkinUpdate):
-    # check whether that skin exist 
-    exisiting_skin = next((
-      skin for skin in self.skins if skin["id"] == skin_id
-    ),
-    None 
-    )
-    if exisiting_skin is None:
-       return None
+        exisiting_skin.update(updated_data)
 
-    updated_data = skin.model_dump() 
+        return exisiting_skin
 
-    exisiting_skin.update(updated_data)
+    def delete_skin(self, skin_id):
+        skin = next((skin for skin in self.skins if skin["id"] == skin_id), None)
 
-    return exisiting_skin
+        if skin is None:
+            return None
 
+        self.skins.remove(skin)
 
-  def delete_skin(self,skin_id):
-    skin =  next ((
-      skin for skin in self.skins if skin["id"] == skin_id
-    ),None )
-
-    if skin is None:
-      return None
-
-    self.skins.remove(skin)
-
-    return skin
+        return skin
 
 
 class SqlAlchemySkinRepository:
-
     def __init__(self, session: Session):
         self.session = session
 
@@ -78,16 +68,16 @@ class SqlAlchemySkinRepository:
             "rarity": skin.rarity,
             "min_float": skin.min_float,
             "max_float": skin.max_float,
-            "collection": skin.collection
+            "collection": skin.collection,
         }
 
     def get_skin_by_id(self, skin_id: int):
-      skin = self.session.get(Skin,skin_id)
+        skin = self.session.get(Skin, skin_id)
 
-      if  skin is None:
-         return None
+        if skin is None:
+            return None
 
-      return self._to_dict(skin)
+        return self._to_dict(skin)
 
     def get_all(
         self,
@@ -95,105 +85,106 @@ class SqlAlchemySkinRepository:
         rarity: str | None = None,
         collection: str | None = None,
         limit: int = 20,
-        offset: int = 0
+        offset: int = 0,
     ) -> tuple[list[dict], int]:
 
-      filters_list = [] 
+        filters_list = []
 
-      if weapon is not None:
-        filters_list.append(Skin.weapon == weapon)
+        if weapon is not None:
+            filters_list.append(Skin.weapon == weapon)
 
-      if rarity is not None:
-        filters_list.append(Skin.rarity == rarity)
+        if rarity is not None:
+            filters_list.append(Skin.rarity == rarity)
 
-      if collection is not None:
-        filters_list.append(Skin.collection == collection)
+        if collection is not None:
+            filters_list.append(Skin.collection == collection)
 
-      count_stmt = select(func.count()).select_from(Skin).where(*filters_list)
+        count_stmt = select(func.count()).select_from(Skin).where(*filters_list)
 
-      total_count = self.session.execute(count_stmt).scalar_one()
+        total_count = self.session.execute(count_stmt).scalar_one()
 
-      stmt = select(Skin).where(*filters_list).order_by(Skin.id).limit(limit).offset(offset)
+        stmt = (
+            select(Skin)
+            .where(*filters_list)
+            .order_by(Skin.id)
+            .limit(limit)
+            .offset(offset)
+        )
 
-      result = self.session.scalars(stmt).all() 
+        result = self.session.scalars(stmt).all()
 
-      dict_instances = [self._to_dict(item) for item in result]
+        dict_instances = [self._to_dict(item) for item in result]
 
-      return(dict_instances,total_count)
-        
+        return (dict_instances, total_count)
 
+    def create_skin(self, skin: SkinCreate) -> dict:
+        data = skin.model_dump(mode="json")
 
-    def create_skin(self,skin:SkinCreate) -> dict:
-      data = skin.model_dump(mode="json")
+        db_skin = Skin(**data)
 
-      db_skin = Skin(**data)
+        try:
+            self.session.add(db_skin)
 
-      try:
-        self.session.add(db_skin)
+            self.session.commit()
 
-        self.session.commit()
+        except IntegrityError as exc:
+            self.session.rollback()
 
-      except IntegrityError as exc:
-        self.session.rollback()
+            if exc.orig.diag.constraint_name == "uq_skin_name_weapon":
+                raise DuplicateSkinError() from exc
 
-        if exc.orig.diag.constraint_name == "uq_skin_name_weapon":
-          raise DuplicateSkinError() from exc
+            raise
 
-        raise
+        self.session.refresh(db_skin)
 
-      self.session.refresh(db_skin) 
+        return self._to_dict(db_skin)
 
-      return self._to_dict(db_skin)
-      
-    def update_skin(self,skin_id:int,skin:SkinUpdate) -> dict | None:
+    def update_skin(self, skin_id: int, skin: SkinUpdate) -> dict | None:
 
-      db_skin = self.session.get(Skin,skin_id)
+        db_skin = self.session.get(Skin, skin_id)
 
-      if db_skin is None:
-        return None
+        if db_skin is None:
+            return None
 
-      data = skin.model_dump(mode="json")
+        data = skin.model_dump(mode="json")
 
-      for key,value in data.items():
-        setattr(db_skin,key,value)
+        for key, value in data.items():
+            setattr(db_skin, key, value)
 
-      try:
-        self.session.commit()
-      except IntegrityError as exc:
+        try:
+            self.session.commit()
+        except IntegrityError as exc:
+            self.session.rollback()
 
-        self.session.rollback()
+            if exc.orig.diag.constraint_name == "uq_skin_name_weapon":
+                raise DuplicateSkinError() from exc
 
-        if exc.orig.diag.constraint_name == "uq_skin_name_weapon":
-          raise DuplicateSkinError() from exc
+            raise
 
-        raise
+        self.session.refresh(db_skin)
 
-      self.session.refresh(db_skin)
+        return self._to_dict(db_skin)
 
-      return self._to_dict(db_skin)
+    def delete_skin(self, skin_id: int) -> dict | None:
 
-    
-    def delete_skin(self,skin_id:int) -> dict | None:
+        db_skin = self.session.get(Skin, skin_id)
 
-      db_skin = self.session.get(Skin,skin_id)
+        if db_skin is None:
+            return None
 
-      if db_skin is None:
-        return None
+        dict_repr = self._to_dict(db_skin)
 
-      dict_repr = self._to_dict(db_skin)
+        try:
+            self.session.delete(db_skin)
 
-      try:
+            self.session.commit()
 
-        self.session.delete(db_skin)
+        except IntegrityError as exc:
+            self.session.rollback()
 
-        self.session.commit()
+            if exc.orig.sqlstate == "23503":
+                raise SkinInUseError() from exc
 
-      except IntegrityError as exc:
-        self.session.rollback()
+            raise
 
-        if exc.orig.sqlstate == "23503":
-          raise SkinInUseError() from exc
-
-        raise
-
-      return dict_repr
+        return dict_repr

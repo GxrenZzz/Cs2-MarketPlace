@@ -2,10 +2,7 @@ import pytest
 
 
 def test_pagination_limit(client, populated_catalogue):
-    response = client.get(
-        "/skins",
-        params={"limit": 2}
-    )
+    response = client.get("/skins", params={"limit": 2})
 
     assert response.status_code == 200
 
@@ -20,15 +17,14 @@ def test_pagination_limit(client, populated_catalogue):
         skin["id"] for skin in populated_catalogue[:2]
     ]
 
+
 """
 It verifies that the total count is independent of the pagination limit.And it retreive the skins in order.
 """
 
+
 def test_pagination_offset(client, populated_catalogue):
-    response = client.get(
-        "/skins",
-        params={"limit": 2, "offset": 2}
-    )
+    response = client.get("/skins", params={"limit": 2, "offset": 2})
 
     assert response.status_code == 200
 
@@ -43,18 +39,17 @@ def test_pagination_offset(client, populated_catalogue):
         skin["id"] for skin in populated_catalogue[2:4]
     ]
 
+
 """
 The slice populated_catalogue[2:4] retrieves the expected third and fourth records from our fixture.
 """
+
 
 def test_pagination_no_overlap(client, populated_catalogue):
     all_ids = []
 
     for offset in (0, 2, 4):
-        response = client.get(
-            "/skins",
-            params={"limit": 2, "offset": offset}
-        )
+        response = client.get("/skins", params={"limit": 2, "offset": offset})
 
         assert response.status_code == 200
 
@@ -65,16 +60,13 @@ def test_pagination_no_overlap(client, populated_catalogue):
         assert data["offset"] == offset
         assert len(data["items"]) == min(2, 5 - offset)
 
-        all_ids.extend(
-            item["id"] for item in data["items"]
-        )
+        all_ids.extend(item["id"] for item in data["items"])
 
     assert len(all_ids) == 5
     assert len(set(all_ids)) == 5
 
-    assert all_ids == [
-        skin["id"] for skin in populated_catalogue
-    ]
+    assert all_ids == [skin["id"] for skin in populated_catalogue]
+
 
 """
 Assertion	Purpose
@@ -85,10 +77,9 @@ data["total"] == 5	Total remains consistent across pages
 extend() because we want a single flat list of IDs collected across all pages.
 """
 
+
 def test_deterministic_ordering(client, populated_catalogue):
-    expected_ids = sorted(
-        skin["id"] for skin in populated_catalogue
-    )
+    expected_ids = sorted(skin["id"] for skin in populated_catalogue)
 
     for _ in range(3):
         response = client.get("/skins")
@@ -99,11 +90,10 @@ def test_deterministic_ordering(client, populated_catalogue):
 
         assert data["total"] == 5
 
-        actual_ids = [
-            item["id"] for item in data["items"]
-        ]
+        actual_ids = [item["id"] for item in data["items"]]
 
         assert actual_ids == expected_ids
+
 
 """
 What this test verifies
@@ -111,14 +101,10 @@ Your repository explicitly defines the ordering using:
 .order_by(Skin.id)
 """
 
+
 def test_filter_with_pagination(client, populated_catalogue):
     response = client.get(
-        "/skins",
-        params={
-            "collection": "Alpha",
-            "limit": 1,
-            "offset": 1
-        }
+        "/skins", params={"collection": "Alpha", "limit": 1, "offset": 1}
     )
 
     assert response.status_code == 200
@@ -136,15 +122,14 @@ def test_filter_with_pagination(client, populated_catalogue):
     assert item["collection"] == "Alpha"
     assert item["id"] == populated_catalogue[3]["id"]
 
+
 """
 detects incorrect filtering, incorrect pagination and incorrect total-count calculation in a single request.
 """
 
+
 def test_offset_beyond_total(client, populated_catalogue):
-    response = client.get(
-        "/skins",
-        params={"limit": 2, "offset": 10}
-    )
+    response = client.get("/skins", params={"limit": 2, "offset": 10})
 
     assert response.status_code == 200
 
@@ -155,9 +140,11 @@ def test_offset_beyond_total(client, populated_catalogue):
     assert data["limit"] == 2
     assert data["offset"] == 10
 
+
 """
 When the requested offset exceeds the number of available records, the API must return an empty page while preserving the actual total count.
 """
+
 
 @pytest.mark.parametrize(
     "params, invalid_field",
@@ -168,7 +155,7 @@ When the requested offset exceeds the number of available records, the API must 
         ({"offset": -1}, "offset"),
         ({"limit": "abc"}, "limit"),
         ({"offset": "abc"}, "offset"),
-    ]
+    ],
 )
 def test_invalid_pagination(client, params, invalid_field):
     response = client.get("/skins", params=params)
@@ -177,10 +164,8 @@ def test_invalid_pagination(client, params, invalid_field):
 
     data = response.json()
 
-    assert any(
-        error["loc"] == ["query", invalid_field]
-        for error in data["detail"]
-    )
+    assert any(error["loc"] == ["query", invalid_field] for error in data["detail"])
+
 
 """
 Input	    Reason for rejection	   Expected
@@ -192,6 +177,7 @@ limit=abc	  Invalid data type	         422
 offset=abc	Invalid data type	         422
 """
 
+
 @pytest.mark.parametrize(
     "limit, offset, expected_count",
     [
@@ -199,19 +185,12 @@ offset=abc	Invalid data type	         422
         (100, 0, 5),
         (2, 4, 1),
         (2, 5, 0),
-    ]
+    ],
 )
 def test_pagination_boundaries(
-    client,
-    populated_catalogue,
-    limit,
-    offset,
-    expected_count
+    client, populated_catalogue, limit, offset, expected_count
 ):
-    response = client.get(
-        "/skins",
-        params={"limit": limit, "offset": offset}
-    )
+    response = client.get("/skins", params={"limit": limit, "offset": offset})
 
     assert response.status_code == 200
 
@@ -223,9 +202,9 @@ def test_pagination_boundaries(
     assert len(data["items"]) == expected_count
 
     assert [item["id"] for item in data["items"]] == [
-        skin["id"]
-        for skin in populated_catalogue[offset:offset + limit]
+        skin["id"] for skin in populated_catalogue[offset : offset + limit]
     ]
+
 
 """
 What this test verifies

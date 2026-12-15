@@ -156,8 +156,7 @@ def test_register_invalid_email(client, registration_payload):
     errors = response.json()["detail"]
 
     assert any(
-        error["loc"] == ["body", "email"]
-        and error["type"] == "value_error"
+        error["loc"] == ["body", "email"] and error["type"] == "value_error"
         for error in errors
     )
 
@@ -179,8 +178,7 @@ def test_register_short_password(client, registration_payload):
     errors = response.json()["detail"]
 
     assert any(
-        error["loc"] == ["body", "password"]
-        and error["type"] == "string_too_short"
+        error["loc"] == ["body", "password"] and error["type"] == "string_too_short"
         for error in errors
     )
 
@@ -202,8 +200,7 @@ def test_register_long_password(client, registration_payload):
     errors = response.json()["detail"]
 
     assert any(
-        error["loc"] == ["body", "password"]
-        and error["type"] == "string_too_long"
+        error["loc"] == ["body", "password"] and error["type"] == "string_too_long"
         for error in errors
     )
 
@@ -225,8 +222,7 @@ def test_register_rejects_role(client, registration_payload):
     errors = response.json()["detail"]
 
     assert any(
-        error["loc"] == ["body", "role"]
-        and error["type"] == "extra_forbidden"
+        error["loc"] == ["body", "role"] and error["type"] == "extra_forbidden"
         for error in errors
     )
 
@@ -248,8 +244,7 @@ def test_register_rejects_is_active(client, registration_payload):
     errors = response.json()["detail"]
 
     assert any(
-        error["loc"] == ["body", "is_active"]
-        and error["type"] == "extra_forbidden"
+        error["loc"] == ["body", "is_active"] and error["type"] == "extra_forbidden"
         for error in errors
     )
 

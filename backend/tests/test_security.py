@@ -1,32 +1,36 @@
 import pytest
-
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 
 from app.core import security
 from app.core.security import (
     hash_password,
-    verify_password,
     needs_rehash,
+    verify_password,
 )
+
+
 def test_hash_password_returns_string():
-    
+
     password = "example-password"
     result = hash_password(password)
 
     assert isinstance(result, str)
 
+
 def test_hash_password_uses_argon2id():
     password = "example-password"
     result = hash_password(password)
 
-    assert result.startswith("$argon2id$") 
+    assert result.startswith("$argon2id$")
+
 
 def test_hash_password_is_not_plaintext():
     password = "example-password"
     result = hash_password(password)
 
     assert result != password
+
 
 def test_same_password_produces_different_hashes():
     password = "example-password"
@@ -35,6 +39,7 @@ def test_same_password_produces_different_hashes():
     hash_2 = hash_password(password)
 
     assert hash_1 != hash_2
+
 
 def test_verify_correct_password():
     # Verifies the original password against its generated hash.
@@ -89,6 +94,8 @@ def old_hasher():
         time_cost=2,
         parallelism=1,
     )
+
+
 def test_current_hash_does_not_need_rehash():
     # Generates a hash using the current security configuration.
     # Ensures an up-to-date hash does not require rehashing.
@@ -135,6 +142,7 @@ def test_rehash_upgrades_password_hash(old_hasher):
     assert verify_password(password, new_hash) is True
     assert needs_rehash(new_hash) is False
 
+
 def test_password_is_case_sensitive():
     # Verifies passwords with different capitalization.
     # Ensures passwords are not silently converted to lowercase.
@@ -166,6 +174,7 @@ def test_password_whitespace_is_preserved():
     assert verify_password(password, password_hash) is True
     assert verify_password(password.strip(), password_hash) is False
 
+
 def test_unexpected_verification_error_propagates(monkeypatch):
     # Simulates an unexpected Argon2 verification failure.
     # Ensures operational failures are not silently converted into False.
@@ -177,6 +186,7 @@ def test_unexpected_verification_error_propagates(monkeypatch):
 
     with pytest.raises(VerificationError):
         security.verify_password("example-password", "example-hash")
+
 
 # Ensures the database stores an Argon2id hash, not plaintext.
 # Confirms the stored hash correctly represents the submitted password.

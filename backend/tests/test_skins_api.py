@@ -3,6 +3,8 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 client = TestClient(app)
+
+
 def test_create_skin_invalid_float(admin_headers):
     payload = {
         "name": "Dragon Lore",
@@ -10,17 +12,16 @@ def test_create_skin_invalid_float(admin_headers):
         "rarity": "Covert",
         "min_float": -0.1,
         "max_float": 0.5,
-        "price": 1000.0
+        "price": 1000.0,
     }
 
-    response = client.post("/skins", json=payload,headers=admin_headers)
+    response = client.post("/skins", json=payload, headers=admin_headers)
 
     assert response.status_code == 422
 
     errors = response.json()["detail"]
 
     assert errors[0]["loc"] == ["body", "min_float"]
-
 
 
 # tests/test_skins_api.py
@@ -32,12 +33,12 @@ skin_payload = {
     "rarity": "Classified",
     "min_float": 0.1,
     "max_float": 0.3,
-    "price": 25.5
+    "price": 25.5,
 }
 
 
-def test_create_skin(client,admin_headers):
-    response = client.post("/skins", json=skin_payload,headers=admin_headers)
+def test_create_skin(client, admin_headers):
+    response = client.post("/skins", json=skin_payload, headers=admin_headers)
 
     assert response.status_code == 201
 
@@ -48,9 +49,9 @@ def test_create_skin(client,admin_headers):
     assert data["weapon"] == "AK-47"
 
 
-def test_get_all_skins(client,admin_headers):
+def test_get_all_skins(client, admin_headers):
     # First create a skin
-    client.post("/skins", json=skin_payload,headers=admin_headers)
+    client.post("/skins", json=skin_payload, headers=admin_headers)
 
     response = client.get("/skins")
 
@@ -59,8 +60,8 @@ def test_get_all_skins(client,admin_headers):
     assert response.json()[0]["name"] == "Redline"
 
 
-def test_get_all_skins(client,admin_headers):
-    create_response = client.post("/skins", json=skin_payload,headers=admin_headers)
+def test_get_all_skins(client, admin_headers):
+    create_response = client.post("/skins", json=skin_payload, headers=admin_headers)
 
     assert create_response.status_code == 201
 
@@ -76,12 +77,11 @@ def test_get_all_skins(client,admin_headers):
     assert data["offset"] == 0
 
     assert data["items"][0]["name"] == skin_payload["name"]
-    
 
 
-def test_update_skin(client,admin_headers):
+def test_update_skin(client, admin_headers):
     # Create a skin
-    client.post("/skins", json=skin_payload,headers=admin_headers)
+    client.post("/skins", json=skin_payload, headers=admin_headers)
 
     updated_payload = {
         "name": "Redline Updated",
@@ -89,21 +89,21 @@ def test_update_skin(client,admin_headers):
         "rarity": "Classified",
         "min_float": 0.01,
         "max_float": 0.07,
-        "price": 100.0
+        "price": 100.0,
     }
 
-    response = client.put("/skins/1", json=updated_payload,headers=admin_headers)
+    response = client.put("/skins/1", json=updated_payload, headers=admin_headers)
 
     assert response.status_code == 200
     assert response.json()["name"] == "Redline Updated"
     assert response.json()["price"] == 100.0
 
 
-def test_delete_skin(client,admin_headers):
+def test_delete_skin(client, admin_headers):
     # Create a skin
-    client.post("/skins", json=skin_payload,headers=admin_headers)
+    client.post("/skins", json=skin_payload, headers=admin_headers)
 
-    response = client.delete("/skins/1",headers=admin_headers)
+    response = client.delete("/skins/1", headers=admin_headers)
 
     assert response.status_code == 204
     assert response.content == b""
@@ -113,58 +113,57 @@ def test_delete_skin(client,admin_headers):
 
     assert get_response.status_code == 404
     assert get_response.json() == {
-    "message": "Skin Not Found",
-    "code": 404,
-    "details": "The requested skin does not exist."
-}
+        "message": "Skin Not Found",
+        "code": 404,
+        "details": "The requested skin does not exist.",
+    }
 
 
 # Missing resource tests
+
 
 def test_get_nonexistent_skin(client):
     response = client.get("/skins/999")
 
     assert response.status_code == 404
     assert response.json() == {
-    "message": "Skin Not Found",
-    "code": 404,
-    "details": "The requested skin does not exist."
-}
+        "message": "Skin Not Found",
+        "code": 404,
+        "details": "The requested skin does not exist.",
+    }
 
 
-def test_update_nonexistent_skin(client,admin_headers):
-    response = client.put("/skins/999", json=skin_payload,headers=admin_headers)
-
-    assert response.status_code == 404
-    assert response.json() == {
-    "message": "Skin Not Found",
-    "code": 404,
-    "details": "The requested skin does not exist."
-}
-
-
-def test_delete_nonexistent_skin(client,admin_headers):
-    response = client.delete("/skins/999",headers=admin_headers)
+def test_update_nonexistent_skin(client, admin_headers):
+    response = client.put("/skins/999", json=skin_payload, headers=admin_headers)
 
     assert response.status_code == 404
     assert response.json() == {
-    "message": "Skin Not Found",
-    "code": 404,
-    "details": "The requested skin does not exist."
-}
+        "message": "Skin Not Found",
+        "code": 404,
+        "details": "The requested skin does not exist.",
+    }
+
+
+def test_delete_nonexistent_skin(client, admin_headers):
+    response = client.delete("/skins/999", headers=admin_headers)
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "message": "Skin Not Found",
+        "code": 404,
+        "details": "The requested skin does not exist.",
+    }
+
+
 def test_repository_isolation(client):
     response = client.get("/skins")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "items": [],
-        "total": 0,
-        "limit": 20,
-        "offset": 0
-    }
+    assert response.json() == {"items": [], "total": 0, "limit": 20, "offset": 0}
 
-def test_get_skin_by_id(client,admin_headers):
-    create_response = client.post("/skins", json=skin_payload,headers=admin_headers)
+
+def test_get_skin_by_id(client, admin_headers):
+    create_response = client.post("/skins", json=skin_payload, headers=admin_headers)
 
     assert create_response.status_code == 201
 

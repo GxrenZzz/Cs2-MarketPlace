@@ -1,18 +1,16 @@
 import base64
 import json
 import secrets
+from datetime import datetime, timedelta, timezone
 
 import jwt
 import pytest
-
-from datetime import datetime, timedelta, timezone
 
 from app.core.config import settings
 from app.core.security import (
     create_access_token,
     decode_access_token,
 )
-
 
 # ============================================================
 # HELPER FUNCTIONS
@@ -176,9 +174,7 @@ def test_decode_tampered_token():
 
     padding = "=" * (-len(encoded_payload) % 4)
 
-    decoded_payload = base64.urlsafe_b64decode(
-        encoded_payload + padding
-    )
+    decoded_payload = base64.urlsafe_b64decode(encoded_payload + padding)
 
     payload = json.loads(decoded_payload)
 
@@ -190,16 +186,12 @@ def test_decode_tampered_token():
     )
 
     modified_payload = (
-        base64.urlsafe_b64encode(
-            modified_json.encode("utf-8")
-        )
+        base64.urlsafe_b64encode(modified_json.encode("utf-8"))
         .decode("ascii")
         .rstrip("=")
     )
 
-    tampered_token = (
-        f"{header}.{modified_payload}.{signature}"
-    )
+    tampered_token = f"{header}.{modified_payload}.{signature}"
 
     with pytest.raises(jwt.InvalidSignatureError):
         decode_access_token(tampered_token)
@@ -520,10 +512,7 @@ def test_login_failures_are_indistinguishable(
     assert wrong_password_response.status_code == 401
     assert unknown_email_response.status_code == 401
 
-    assert (
-        wrong_password_response.json()
-        == unknown_email_response.json()
-    )
+    assert wrong_password_response.json() == unknown_email_response.json()
 
     assert (
         wrong_password_response.headers["WWW-Authenticate"]
@@ -601,9 +590,7 @@ def test_login_does_not_expose_sensitive_data(
         "token_type",
     }
 
-    payload = decode_access_token(
-        response_data["access_token"]
-    )
+    payload = decode_access_token(response_data["access_token"])
 
     assert set(payload.keys()) == {
         "sub",
@@ -716,10 +703,7 @@ def test_unknown_user_performs_dummy_verification():
 
     service = UserService(repository)
 
-    with patch(
-        "app.modules.users.service.verify_password"
-    ) as mock_verify:
-
+    with patch("app.modules.users.service.verify_password") as mock_verify:
         with pytest.raises(InvalidCredentialsError):
             service.authenticate_user(
                 "unknown@example.com",

@@ -35,14 +35,10 @@ def test_database_count_failure_returns_503(monkeypatch):
         None,
         None,
         ConnectionError("Database connection lost"),
-        connection_invalidated=True
+        connection_invalidated=True,
     )
 
-    monkeypatch.setattr(
-        database,
-        "SessionLocal",
-        lambda: session
-    )
+    monkeypatch.setattr(database, "SessionLocal", lambda: session)
 
     with TestClient(app) as client:
         response = client.get("/skins")
@@ -52,13 +48,14 @@ def test_database_count_failure_returns_503(monkeypatch):
     assert response.json() == {
         "message": "Database Unavailable",
         "code": 503,
-        "details": "The database is temporarily unavailable."
+        "details": "The database is temporarily unavailable.",
     }
 
     session.execute.assert_called_once()
     session.scalars.assert_not_called()
     session.rollback.assert_called_once_with()
     session.close.assert_called_once_with()
+
 
 """
 The test is conclude the working of operational error
@@ -79,26 +76,18 @@ def test_database_recovery_after_failure(monkeypatch, test_engine):
         None,
         None,
         ConnectionError("Database connection lost"),
-        connection_invalidated=True
+        connection_invalidated=True,
     )
 
     with TestClient(app) as client:
         with monkeypatch.context() as patch:
-            patch.setattr(
-                database,
-                "SessionLocal",
-                lambda: failed_session
-            )
+            patch.setattr(database, "SessionLocal", lambda: failed_session)
 
             response = client.get("/skins")
 
             assert response.status_code == 503
 
-        monkeypatch.setattr(
-            database,
-            "SessionLocal",
-            lambda: Session(bind=test_engine)
-        )
+        monkeypatch.setattr(database, "SessionLocal", lambda: Session(bind=test_engine))
 
         response = client.get("/skins")
 
@@ -113,6 +102,7 @@ def test_database_recovery_after_failure(monkeypatch, test_engine):
 
     failed_session.rollback.assert_called_once_with()
     failed_session.close.assert_called_once_with()
+
 
 """
 The assertion if for

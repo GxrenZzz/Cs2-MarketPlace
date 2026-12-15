@@ -1,7 +1,7 @@
 from sqlalchemy import text
 
 
-def test_duplicate_skin_returns_409(client,admin_headers):
+def test_duplicate_skin_returns_409(client, admin_headers):
     payload = {
         "name": "Redline",
         "weapon": "AK-47",
@@ -9,14 +9,14 @@ def test_duplicate_skin_returns_409(client,admin_headers):
         "price": 25.50,
         "min_float": 0.1,
         "max_float": 0.3,
-        "collection": "Phoenix"
+        "collection": "Phoenix",
     }
 
-    first_response = client.post("/skins", json=payload,headers=admin_headers)
+    first_response = client.post("/skins", json=payload, headers=admin_headers)
 
     assert first_response.status_code == 201
 
-    second_response = client.post("/skins", json=payload,headers=admin_headers)
+    second_response = client.post("/skins", json=payload, headers=admin_headers)
 
     assert second_response.status_code == 409
 
@@ -25,11 +25,13 @@ def test_duplicate_skin_returns_409(client,admin_headers):
     assert response.status_code == 200
     assert response.json()["total"] == 1
 
+
 """
 This tests the behavior associated with your PostgreSQL composite uniqueness constraint:
 """
 
-def test_same_name_different_weapon(client,admin_headers):
+
+def test_same_name_different_weapon(client, admin_headers):
     payload = {
         "name": "Redline",
         "weapon": "AK-47",
@@ -37,23 +39,16 @@ def test_same_name_different_weapon(client,admin_headers):
         "price": 25.50,
         "min_float": 0.1,
         "max_float": 0.3,
-        "collection": "Phoenix"
+        "collection": "Phoenix",
     }
 
-    first_response = client.post("/skins", json=payload,headers=admin_headers)
+    first_response = client.post("/skins", json=payload, headers=admin_headers)
 
     assert first_response.status_code == 201
 
-    second_payload = {
-        **payload,
-        "weapon": "AWP"
-    }
+    second_payload = {**payload, "weapon": "AWP"}
 
-    second_response = client.post(
-        "/skins",
-        json=second_payload
-        ,headers=admin_headers
-    )
+    second_response = client.post("/skins", json=second_payload, headers=admin_headers)
 
     assert second_response.status_code == 201
 
@@ -68,17 +63,16 @@ def test_same_name_different_weapon(client,admin_headers):
     assert data["total"] == 2
     assert len(data["items"]) == 2
 
-    assert {
-        (item["name"], item["weapon"])
-        for item in data["items"]
-    } == {
+    assert {(item["name"], item["weapon"]) for item in data["items"]} == {
         ("Redline", "AK-47"),
-        ("Redline", "AWP")
+        ("Redline", "AWP"),
     }
+
 
 """Your database enforces composite uniqueness, not individual name uniqueness."""
 
-def test_duplicate_update_returns_409(client, populated_catalogue,admin_headers):
+
+def test_duplicate_update_returns_409(client, populated_catalogue, admin_headers):
     skin_a = populated_catalogue[0]
     skin_b = populated_catalogue[1]
 
@@ -89,14 +83,10 @@ def test_duplicate_update_returns_409(client, populated_catalogue,admin_headers)
         "price": skin_b["price"],
         "min_float": skin_b["min_float"],
         "max_float": skin_b["max_float"],
-        "collection": skin_b["collection"]
+        "collection": skin_b["collection"],
     }
 
-    response = client.put(
-        f"/skins/{skin_b['id']}",
-        json=payload,
-        headers = admin_headers
-    )
+    response = client.put(f"/skins/{skin_b['id']}", json=payload, headers=admin_headers)
 
     assert response.status_code == 409
 
@@ -110,15 +100,14 @@ def test_duplicate_update_returns_409(client, populated_catalogue,admin_headers)
     assert response.status_code == 200
     assert response.json()["total"] == 5
 
+
 """
 We deliberately attempt to rename Skin B to Skin A while keeping the same weapon.
 """
 
+
 def test_delete_skin_with_listing_returns_409(
-    client,
-    populated_catalogue,
-    db_session,
-    admin_headers
+    client, populated_catalogue, db_session, admin_headers
 ):
     skin = populated_catalogue[0]
     skin_id = skin["id"]
@@ -130,19 +119,16 @@ def test_delete_skin_with_listing_returns_409(
             VALUES (:skin_id, :listing_price)
             """
         ),
-        {
-            "skin_id": skin_id,
-            "listing_price": 30.00
-        }
+        {"skin_id": skin_id, "listing_price": 30.00},
     )
 
     db_session.commit()
 
-    response = client.delete(f"/skins/{skin_id}",headers=admin_headers)
+    response = client.delete(f"/skins/{skin_id}", headers=admin_headers)
 
     assert response.status_code == 409
 
-    response = client.get(f"/skins/{skin_id}",headers=admin_headers)
+    response = client.get(f"/skins/{skin_id}", headers=admin_headers)
 
     assert response.status_code == 200
     assert response.json() == skin
@@ -155,10 +141,11 @@ def test_delete_skin_with_listing_returns_409(
             WHERE skin_id = :skin_id
             """
         ),
-        {"skin_id": skin_id}
+        {"skin_id": skin_id},
     ).scalar_one()
 
     assert listing_count == 1
+
 
 """
 Assertion	Purpose

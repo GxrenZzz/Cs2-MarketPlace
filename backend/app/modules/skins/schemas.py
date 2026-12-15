@@ -25,7 +25,9 @@ class SkinCreate(BaseModel):
         if self.min_float > self.max_float:
             raise ValueError("Min Value cant exceed Max Value")
         return self
-    collection: str | None = Field(default=None,max_length=100)
+
+    collection: str | None = Field(default=None, max_length=100)
+
 
 class SkinRead(BaseModel):
     name: str
@@ -35,10 +37,10 @@ class SkinRead(BaseModel):
     min_float: float
     max_float: float
     price: float
-    collection:str | None
+    collection: str | None
+
 
 class PaginatedSkinRead(BaseModel):
-
     items: list[SkinRead]
 
     total: int = Field(ge=0)

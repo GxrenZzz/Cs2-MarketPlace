@@ -1,25 +1,17 @@
-
 def test_filter_by_weapon(client, populated_catalogue):
-  response = client.get(
-      "/skins",
-      params={"weapon": "AK-47"}
-  )
+    response = client.get("/skins", params={"weapon": "AK-47"})
 
-  assert response.status_code == 200
+    assert response.status_code == 200
 
-  data = response.json()
+    data = response.json()
 
-  assert data["total"] == 2
-  assert len(data["items"]) == 2
+    assert data["total"] == 2
+    assert len(data["items"]) == 2
 
-  assert all(
-      item["weapon"] == "AK-47"
-      for item in data["items"]
-  )
+    assert all(item["weapon"] == "AK-47" for item in data["items"])
 
-  assert {item["name"] for item in data["items"]} == {
-      "Skin A", "Skin B"
-  }
+    assert {item["name"] for item in data["items"]} == {"Skin A", "Skin B"}
+
 
 """What this test verifies
 Assertion	Purpose
@@ -32,10 +24,7 @@ Set comparison	Exactly the expected skins are returned
 
 
 def test_filter_by_rarity(client, populated_catalogue):
-    response = client.get(
-        "/skins",
-        params={"rarity": "Covert"}
-    )
+    response = client.get("/skins", params={"rarity": "Covert"})
 
     assert response.status_code == 200
 
@@ -44,14 +33,10 @@ def test_filter_by_rarity(client, populated_catalogue):
     assert data["total"] == 2
     assert len(data["items"]) == 2
 
-    assert all(
-        item["rarity"] == "Covert"
-        for item in data["items"]
-    )
+    assert all(item["rarity"] == "Covert" for item in data["items"])
 
-    assert {item["name"] for item in data["items"]} == {
-        "Skin A", "Skin C"
-    }
+    assert {item["name"] for item in data["items"]} == {"Skin A", "Skin C"}
+
 
 """
 What this test verifies
@@ -63,11 +48,9 @@ Total count	Returns 2
 Matching records	Skin A and Skin C
 """
 
+
 def test_filter_by_collection(client, populated_catalogue):
-    response = client.get(
-        "/skins",
-        params={"collection": "Alpha"}
-    )
+    response = client.get("/skins", params={"collection": "Alpha"})
 
     assert response.status_code == 200
 
@@ -76,14 +59,10 @@ def test_filter_by_collection(client, populated_catalogue):
     assert data["total"] == 3
     assert len(data["items"]) == 3
 
-    assert all(
-        item["collection"] == "Alpha"
-        for item in data["items"]
-    )
+    assert all(item["collection"] == "Alpha" for item in data["items"])
 
-    assert {item["name"] for item in data["items"]} == {
-        "Skin A", "Skin D", "Skin E"
-    }
+    assert {item["name"] for item in data["items"]} == {"Skin A", "Skin D", "Skin E"}
+
 
 """
 What this test verifies
@@ -95,14 +74,10 @@ Skin C	Bravo	Excluded
 Skin D	Alpha	Included
 Skin E	Alpha	Included
 """
+
+
 def test_combined_filters(client, populated_catalogue):
-    response = client.get(
-        "/skins",
-        params={
-            "weapon": "AK-47",
-            "rarity": "Covert"
-        }
-    )
+    response = client.get("/skins", params={"weapon": "AK-47", "rarity": "Covert"})
 
     assert response.status_code == 200
 
@@ -117,6 +92,7 @@ def test_combined_filters(client, populated_catalogue):
     assert item["rarity"] == "Covert"
     assert item["name"] == "Skin A"
 
+
 """
 What this test verifies
 Both filtering conditions must be satisfied simultaneously using SQL AND, rather than OR.
@@ -128,14 +104,10 @@ AND rarity = 'Covert'
 ORDER BY id;
 """
 
+
 def test_all_three_filters(client, populated_catalogue):
     response = client.get(
-        "/skins",
-        params={
-            "weapon": "AK-47",
-            "rarity": "Covert",
-            "collection": "Bravo"
-        }
+        "/skins", params={"weapon": "AK-47", "rarity": "Covert", "collection": "Bravo"}
     )
 
     assert response.status_code == 200
@@ -147,48 +119,40 @@ def test_all_three_filters(client, populated_catalogue):
     assert data["limit"] == 20
     assert data["offset"] == 0
 
+
 """
 Each filter independently matches existing skins, but no skin satisfies all three conditions.
 """
 
+
 def test_filter_no_matches(client, populated_catalogue):
-    response = client.get(
-        "/skins",
-        params={"weapon": "Unknown"}
-    )
+    response = client.get("/skins", params={"weapon": "Unknown"})
 
     assert response.status_code == 200
 
-    assert response.json() == {
-        "items": [],
-        "total": 0,
-        "limit": 20,
-        "offset": 0
-    }
+    assert response.json() == {"items": [], "total": 0, "limit": 20, "offset": 0}
+
 
 """
 An unsuccessful search is not an application error. The endpoint should return HTTP 200 with an empty collection rather than HTTP 404.
 """
 
+
 def test_invalid_rarity(client, populated_catalogue):
-    response = client.get(
-        "/skins",
-        params={"rarity": "InvalidRarity"}
-    )
+    response = client.get("/skins", params={"rarity": "InvalidRarity"})
 
     assert response.status_code == 422
 
     data = response.json()
 
-    assert any(
-        error["loc"] == ["query", "rarity"]
-        for error in data["detail"]
-    )
+    assert any(error["loc"] == ["query", "rarity"] for error in data["detail"])
+
 
 """
 What this test verifies
 Your router uses the Rarity enum to validate incoming query parameters.
 """
+
 
 def test_unfiltered_catalogue(client, populated_catalogue):
     response = client.get("/skins")
@@ -207,8 +171,9 @@ def test_unfiltered_catalogue(client, populated_catalogue):
         "Skin B",
         "Skin C",
         "Skin D",
-        "Skin E"
+        "Skin E",
     }
+
 
 """
 When no filters are supplied, the repository should return every record within the default pagination limit.

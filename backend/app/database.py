@@ -5,18 +5,15 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from app.core.config import settings
 from app.core.errors import DatabaseUnavailableError
 
-engine = create_engine(settings.DATABASE_URL,echo=settings.DEBUG,hide_parameters=True)
+engine = create_engine(settings.DATABASE_URL, echo=settings.DEBUG, hide_parameters=True)
 
 # factory session configuration
 
-SessionLocal = sessionmaker(
-  bind=engine,
-  autoflush=False,
-  autocommit=False
-  )
+SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
 
 class Base(DeclarativeBase):
-  pass
+    pass
 
 
 def _is_connection_error(exc: OperationalError) -> bool:
@@ -32,6 +29,7 @@ def _is_connection_error(exc: OperationalError) -> bool:
         return True
 
     return sqlstate is None
+
 
 def get_db():
     db = SessionLocal()

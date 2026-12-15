@@ -1,13 +1,11 @@
 import pytest
-
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.core.errors import DuplicateEmailError
+from app.core.security import verify_password
 from app.modules.users.models import User
 from app.modules.users.repository import SqlAlchemyUserRepository
-from app.core.security import verify_password
-
 
 # ============================================================
 # BATCH C — PERSISTENCE AND DATABASE INTEGRITY
@@ -29,13 +27,9 @@ def test_user_is_persisted(client, db_session):
 
     response_data = response.json()
 
-    stmt = select(User).where(
-        User.email == "test@x.com"
-    )
+    stmt = select(User).where(User.email == "test@x.com")
 
-    db_user = db_session.execute(
-        stmt
-    ).scalar_one_or_none()
+    db_user = db_session.execute(stmt).scalar_one_or_none()
 
     assert db_user is not None
     assert db_user.id == response_data["id"]
@@ -48,10 +42,13 @@ def test_user_is_persisted(client, db_session):
 
     assert db_user.password_hash.startswith("$argon2id$")
 
-    assert verify_password(
-        payload["password"],
-        db_user.password_hash,
-    ) is True
+    assert (
+        verify_password(
+            payload["password"],
+            db_user.password_hash,
+        )
+        is True
+    )
     assert db_user.password_hash != payload["password"]
 
     # Registers a user through the HTTP endpoint and retrieves
@@ -100,10 +97,7 @@ def test_user_email_lowercase_constraint(db_session):
 
     db_session.rollback()
 
-    assert (
-        exc.value.orig.diag.constraint_name
-        == "ck_user_email_lowercase"
-    )
+    assert exc.value.orig.diag.constraint_name == "ck_user_email_lowercase"
 
     # Attempts to persist an uppercase email directly.
     # Verifies that the database CHECK constraint enforces
