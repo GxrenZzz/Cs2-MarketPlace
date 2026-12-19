@@ -1,4 +1,8 @@
-from app.core.errors import DuplicateEmailError, InvalidCredentialsError , UserNotFoundError
+from app.core.errors import (
+    DuplicateEmailError,
+    InvalidCredentialsError,
+    UserNotFoundError,
+)
 from app.core.security import hash_password, verify_password
 
 from .models import User
@@ -43,7 +47,7 @@ class UserService:
 
         return user
 
-    def get_user_by_id(self,user_id:int) -> User:
+    def get_user_by_id(self, user_id: int) -> User:
         user = self.repository.get_user_by_id(user_id)
 
         if user is None:

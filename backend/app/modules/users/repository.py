@@ -36,7 +36,7 @@ class SqlAlchemyUserRepository:
 
         return db_user
 
-    def get_user_by_id(self,user_id:int)-> User | None :
+    def get_user_by_id(self, user_id: int) -> User | None:
         stmt = select(User).where(User.id == user_id)
 
         response = self.session.execute(stmt).scalar_one_or_none()

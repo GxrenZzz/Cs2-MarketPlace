@@ -132,7 +132,9 @@ def _truncate_tables(engine: Engine) -> None:
             raise RuntimeError("Unsafe test database connection")
 
         connection.execute(
-            text("TRUNCATE TABLE inventory_items ,listings, skins , users RESTART IDENTITY")
+            text(
+                "TRUNCATE TABLE inventory_items ,listings, skins , users RESTART IDENTITY"
+            )
         )
 
 

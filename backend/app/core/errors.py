@@ -65,6 +65,7 @@ class InvalidCredentialsError(AppException):
             details="Invalid email or password",
         )
 
+
 class UserNotFoundError(AppException):
     def __init__(self):
         super().__init__(
@@ -73,10 +74,20 @@ class UserNotFoundError(AppException):
             details="Requested User doesnt Exist",
         )
 
+
 class InvalidFloatValueError(AppException):
     def __init__(self):
         super().__init__(
             message="Invalid Float Range",
             code=422,
             details="The float value is outside the permitted range for the selected skin.",
+        )
+
+
+class InventoryItemNotFoundError(AppException):
+    def __init__(self):
+        super().__init__(
+            message="Inventory item not found",
+            code=404,
+            details="The requested inventory item was not found.",
         )

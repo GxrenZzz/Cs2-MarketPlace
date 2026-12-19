@@ -1,4 +1,4 @@
-from app.core.errors import SkinNotFoundError 
+from app.core.errors import SkinNotFoundError
 
 
 class SkinService:
